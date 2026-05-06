@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PITCH BOOK">
+<meta name="theme-color" content="#0C0C14">
+<title>PITCH BOOK</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@900&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0C0C14;
+    --surface-1: #13131E;
+    --surface-2: #1A1A28;
+    --border: #1E1E2E;
+    --border-mid: #2A2A3E;
+    --text-primary: #F0F0F8;
+    --text-secondary: #9090A8;
+    --text-muted: #55556A;
+    --magenta: #E8006F;
+    --magenta-dim: rgba(232,0,111,0.10);
+    --magenta-border: rgba(232,0,111,0.28);
+    --green: #00C27A;
+    --font-display: 'Big Shoulders Display', sans-serif;
+    --font-ui: 'DM Sans', sans-serif;
+    --radius-sm: 4px; --radius-md: 8px; --radius-lg: 12px; --radius-xl: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body { font-family: var(--font-ui); background: var(--bg); color: var(--text-primary); min-height: 100vh; min-height: 100dvh; overflow-x: hidden; }
+
+  /* ---- SYNC STATUS ---- */
+  .sync-bar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+    height: 2px; background: var(--border);
+  }
+  .sync-bar-fill {
+    height: 100%; width: 0%; background: var(--magenta);
+    transition: width 0.3s, opacity 0.5s;
+  }
+  .sync-dot {
+    position: fixed; bottom: 16px; right: 16px; z-index: 200;
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--text-muted);
+    transition: background 0.3s;
+  }
+  .sync-dot.synced { background: var(--green); }
+  .sync-dot.syncing { background: var(--magenta); animation: pulse 1s infinite; }
+  .sync-dot.error { background: #E84040; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* ---- LAYOUT ---- */
+  .app { display: flex; min-height: 100vh; min-height: 100dvh; }
+
+  /* ---- SIDEBAR ---- */
+  .sidebar {
+    width: 240px; min-height: 100vh; background: var(--surface-1);
+    border-right: 0.5px solid var(--border); padding: 2rem 1.25rem;
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    flex-shrink: 0; display: flex; flex-direction: column;
+  }
+  .logo-wrap { margin-bottom: 2rem; }
+  .logo { font-family: var(--font-display); font-size: 22px; color: var(--magenta); letter-spacing: 0.08em; line-height: 1; }
+  .logo-sub { font-size: 9px; color: var(--text-muted); letter-spacing: 0.18em; text-transform: uppercase; margin-top: 4px; }
+  .sidebar-label { font-size: 9px; font-weight: 500; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.18em; margin-bottom: 8px; }
+  .filter-list { list-style: none; margin-bottom: 2rem; }
+  .filter-list li { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: var(--radius-md); cursor: pointer; font-size: 13px; color: var(--text-secondary); transition: all 0.12s; margin-bottom: 2px; border: 0.5px solid transparent; }
+  .filter-list li:hover { background: var(--surface-2); color: var(--text-primary); }
+  .filter-list li.active { background: var(--magenta-dim); color: var(--magenta); border-color: var(--magenta-border); }
+  .filter-list li.active .count-badge { background: var(--magenta-dim); color: var(--magenta); }
+  .filter-icon { margin-right: 8px; font-size: 13px; }
+  .count-badge { font-size: 10px; background: var(--surface-2); color: var(--text-muted); padding: 1px 7px; border-radius: 20px; }
+  .sidebar-stats { margin-top: auto; padding-top: 1.5rem; border-top: 0.5px solid var(--border); }
+  .stat-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .stat-label { font-size: 11px; color: var(--text-muted); }
+  .stat-value { font-size: 13px; font-weight: 500; color: var(--green); }
+
+  /* ---- MAIN ---- */
+  .main { flex: 1; padding: 2rem 2.5rem; max-width: 720px; }
+  .main-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.75rem; padding-bottom: 1.25rem; border-bottom: 0.5px solid var(--border); }
+  .main-title { font-family: var(--font-display); font-size: 32px; color: var(--text-primary); letter-spacing: 0.04em; line-height: 1; }
+  .main-title span { color: var(--magenta); }
+  .new-btn { background: var(--magenta); color: #fff; border: none; border-radius: 0; padding: 10px 20px; font-family: var(--font-display); font-size: 14px; font-weight: 900; letter-spacing: 0.08em; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+  .new-btn:hover { background: #C4005E; transform: translateY(-1px); }
+  .search-wrap { position: relative; margin-bottom: 1.25rem; }
+  .search-wrap input { width: 100%; padding: 10px 14px 10px 38px; border: 0.5px solid var(--border-mid); border-radius: var(--radius-md); background: var(--surface-1); font-family: var(--font-ui); font-size: 14px; color: var(--text-primary); outline: none; transition: border 0.15s; }
+  .search-wrap input::placeholder { color: var(--text-muted); }
+  .search-wrap input:focus { border-color: var(--magenta); }
+  .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 14px; }
+
+  /* Loading state */
+  .loading-state { text-align: center; padding: 3rem; color: var(--text-muted); }
+  .loading-spinner { width: 24px; height: 24px; border: 2px solid var(--border-mid); border-top-color: var(--magenta); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---- CARDS ---- */
+  .entry-card { background: var(--surface-1); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-bottom: 10px; transition: all 0.15s; cursor: pointer; }
+  .entry-card:hover { border-color: var(--border-mid); box-shadow: 0 4px 24px rgba(0,0,0,0.3); }
+  .entry-card.expanded { border-color: var(--magenta-border); }
+  .entry-top { display: flex; align-items: flex-start; gap: 10px; justify-content: space-between; }
+  .entry-left { display: flex; align-items: flex-start; gap: 10px; flex: 1; min-width: 0; }
+  .mood { font-size: 20px; flex-shrink: 0; line-height: 1; margin-top: 2px; }
+  .entry-meta { flex: 1; min-width: 0; }
+  .entry-tags { display: flex; gap: 6px; align-items: center; margin-bottom: 5px; flex-wrap: wrap; }
+  .tag { font-size: 9px; font-weight: 500; padding: 2px 7px; border-radius: 2px; text-transform: uppercase; letter-spacing: 0.1em; }
+  .tag-product { background: rgba(99,102,241,0.15); color: #818CF8; }
+  .tag-legal   { background: rgba(245,158,11,0.15);  color: #FBB938; }
+  .tag-sales   { background: rgba(0,194,122,0.15);   color: #00C27A; }
+  .tag-team    { background: rgba(14,165,233,0.15);  color: #38BDF8; }
+  .tag-ops     { background: rgba(232,64,64,0.15);   color: #F87171; }
+  .tag-finance { background: rgba(232,0,111,0.15);   color: #E8006F; }
+  .entry-date-badge { font-size: 10px; color: var(--text-muted); }
+  .entry-title { font-size: 14px; font-weight: 500; color: var(--text-primary); line-height: 1.4; }
+  .entry-preview { font-size: 12px; color: var(--text-muted); margin-top: 4px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  .entry-body-full { display: none; margin-top: 12px; padding-top: 12px; border-top: 0.5px solid var(--border); font-size: 13px; color: var(--text-secondary); line-height: 1.8; white-space: pre-wrap; }
+  .entry-card.expanded .entry-body-full { display: block; }
+  .entry-card.expanded .entry-preview { display: none; }
+  .entry-attachments { display: none; margin-top: 10px; flex-wrap: wrap; gap: 6px; }
+  .entry-card.expanded .entry-attachments { display: flex; }
+  .attach-chip { display: flex; align-items: center; gap: 5px; background: var(--surface-2); border: 0.5px solid var(--border-mid); border-radius: var(--radius-sm); padding: 4px 8px; font-size: 11px; color: var(--text-secondary); text-decoration: none; transition: all 0.12s; }
+  .attach-chip:hover { border-color: var(--magenta-border); color: var(--magenta); }
+  .attach-img-thumb { width: 28px; height: 28px; object-fit: cover; border-radius: 3px; }
+  .entry-actions { display: none; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 0.5px solid var(--border); }
+  .entry-card.expanded .entry-actions { display: flex; }
+  .action-btn { font-size: 11px; padding: 5px 12px; border-radius: 0; border: 0.5px solid var(--border-mid); background: transparent; color: var(--text-secondary); cursor: pointer; font-family: var(--font-display); font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; transition: all 0.12s; }
+  .action-btn:hover { color: var(--text-primary); border-color: var(--text-muted); }
+  .action-btn.danger { color: var(--magenta); border-color: var(--magenta-border); }
+  .action-btn.danger:hover { background: var(--magenta-dim); }
+  .chevron { color: var(--text-muted); font-size: 16px; transition: transform 0.15s; flex-shrink: 0; margin-top: 1px; }
+  .entry-card.expanded .chevron { transform: rotate(90deg); color: var(--magenta); }
+  .empty { text-align: center; padding: 4rem 2rem; color: var(--text-muted); font-size: 14px; display: none; }
+  .empty.visible { display: block; }
+  .empty-icon { font-size: 36px; margin-bottom: 12px; }
+
+  /* ---- MODAL ---- */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 100; align-items: flex-end; justify-content: center; }
+  @media (min-width: 600px) { .modal-overlay { align-items: center; padding: 2rem; } }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface-1); border-radius: var(--radius-xl) var(--radius-xl) 0 0; border: 0.5px solid var(--border-mid); border-bottom: none; padding: 1.5rem; width: 100%; max-height: 92vh; max-height: 92dvh; overflow-y: auto; }
+  @media (min-width: 600px) { .modal { border-radius: var(--radius-xl); border-bottom: 0.5px solid var(--border-mid); max-width: 540px; max-height: 88vh; } }
+  .modal-handle { width: 36px; height: 4px; background: var(--border-mid); border-radius: 2px; margin: 0 auto 1.25rem; }
+  @media (min-width: 600px) { .modal-handle { display: none; } }
+  .modal h2 { font-family: var(--font-display); font-size: 22px; color: var(--text-primary); letter-spacing: 0.06em; margin-bottom: 1.25rem; }
+  .form-group { margin-bottom: 12px; }
+  .form-group label { display: block; font-size: 9px; font-weight: 500; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.18em; margin-bottom: 6px; }
+  .form-row { display: flex; gap: 10px; }
+  .form-row .form-group { flex: 1; }
+  .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px 12px; border: 0.5px solid var(--border-mid); border-radius: var(--radius-md); background: var(--surface-2); font-family: var(--font-ui); font-size: 14px; color: var(--text-primary); outline: none; transition: border 0.15s; -webkit-appearance: none; }
+  .form-group input::placeholder, .form-group textarea::placeholder { color: var(--text-muted); }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--magenta); }
+  .form-group select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2355556A' stroke-width='1.5' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 36px; }
+  .form-group textarea { resize: vertical; min-height: 100px; line-height: 1.7; }
+
+  /* Emoji */
+  .emoji-field { position: relative; }
+  .emoji-display { font-size: 28px; cursor: pointer; padding: 8px 12px; border-radius: var(--radius-md); border: 0.5px solid var(--border-mid); background: var(--surface-2); display: inline-block; min-width: 56px; text-align: center; transition: border 0.15s; }
+  .emoji-display:hover { border-color: var(--magenta); }
+  .emoji-panel { display: none; position: absolute; top: calc(100% + 6px); left: 0; background: var(--surface-1); border: 0.5px solid var(--border-mid); border-radius: var(--radius-lg); padding: 12px; z-index: 300; box-shadow: 0 12px 48px rgba(0,0,0,0.6); width: 280px; max-height: 240px; overflow-y: auto; }
+  .emoji-panel.open { display: block; }
+  .emoji-grid { display: flex; flex-wrap: wrap; gap: 2px; }
+  .emoji-btn { font-size: 20px; padding: 6px; border-radius: var(--radius-sm); cursor: pointer; border: none; background: transparent; transition: background 0.1s; }
+  .emoji-btn:hover { background: var(--surface-2); }
+  .emoji-section-title { font-size: 9px; font-weight: 500; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.14em; width: 100%; margin: 8px 0 4px; }
+
+  /* Drop zone */
+  .drop-zone { border: 0.5px dashed var(--border-mid); border-radius: var(--radius-lg); padding: 18px; text-align: center; cursor: pointer; transition: all 0.15s; background: var(--surface-2); position: relative; }
+  .drop-zone:hover, .drop-zone.drag-over { border-color: var(--magenta); background: var(--magenta-dim); }
+  .drop-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .drop-icon { font-size: 22px; margin-bottom: 4px; }
+  .drop-text { font-size: 12px; color: var(--text-muted); }
+  .drop-text strong { color: var(--magenta); }
+  .file-previews { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .file-preview-chip { display: flex; align-items: center; gap: 5px; background: var(--surface-2); border: 0.5px solid var(--border-mid); border-radius: var(--radius-sm); padding: 4px 8px; font-size: 11px; color: var(--text-secondary); }
+  .file-preview-chip img { width: 26px; height: 26px; object-fit: cover; border-radius: 3px; }
+  .file-remove { cursor: pointer; color: var(--text-muted); font-size: 14px; margin-left: 2px; }
+  .file-remove:hover { color: var(--magenta); }
+
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.25rem; padding-bottom: env(safe-area-inset-bottom); }
+  .btn-cancel { padding: 10px 18px; border-radius: 0; border: 0.5px solid var(--border-mid); background: transparent; font-family: var(--font-display); font-size: 13px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); cursor: pointer; }
+  .btn-cancel:hover { color: var(--text-primary); }
+  .btn-save { padding: 10px 24px; border-radius: 0; border: none; background: var(--magenta); color: #fff; font-family: var(--font-display); font-size: 13px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; transition: background 0.15s; }
+  .btn-save:hover { background: #C4005E; }
+  .btn-save:disabled { background: var(--border-mid); cursor: not-allowed; }
+
+  /* ---- MOBILE ---- */
+  .mobile-header { display: none; position: sticky; top: 0; z-index: 50; background: var(--surface-1); border-bottom: 0.5px solid var(--border); padding: 12px 16px; align-items: center; justify-content: space-between; }
+  .mobile-logo { font-family: var(--font-display); font-size: 20px; color: var(--magenta); letter-spacing: 0.08em; }
+  .mobile-new-btn { background: var(--magenta); color: #fff; border: none; border-radius: 0; padding: 8px 16px; font-family: var(--font-display); font-size: 12px; font-weight: 900; letter-spacing: 0.08em; cursor: pointer; }
+  .mobile-filters { display: none; overflow-x: auto; padding: 10px 16px; gap: 6px; border-bottom: 0.5px solid var(--border); background: var(--surface-1); scrollbar-width: none; }
+  .mobile-filters::-webkit-scrollbar { display: none; }
+  .mobile-filter-btn { flex-shrink: 0; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; cursor: pointer; border: 0.5px solid var(--border-mid); background: transparent; color: var(--text-muted); font-family: var(--font-ui); transition: all 0.12s; white-space: nowrap; }
+  .mobile-filter-btn.active { background: var(--magenta-dim); color: var(--magenta); border-color: var(--magenta-border); }
+
+  @media (max-width: 680px) {
+    .sidebar { display: none; }
+    .mobile-header { display: flex; }
+    .mobile-filters { display: flex; }
+    .main { padding: 1rem; max-width: 100%; }
+    .main-header { display: none; }
+    .sync-dot { bottom: 12px; right: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sync-bar"><div class="sync-bar-fill" id="syncBar"></div></div>
+<div class="sync-dot" id="syncDot" title="Synchronisation"></div>
+
+<div class="mobile-header">
+  <div class="mobile-logo">PITCH BOOK</div>
+  <button class="mobile-new-btn" onclick="openModal()">+ ENTRÉE</button>
+</div>
+<div class="mobile-filters" id="mobileFilters">
+  <button class="mobile-filter-btn active" onclick="setFilter('all',this,true)">Tout</button>
+  <button class="mobile-filter-btn" onclick="setFilter('product',this,true)">🧩 Produit</button>
+  <button class="mobile-filter-btn" onclick="setFilter('legal',this,true)">⚖️ Juridique</button>
+  <button class="mobile-filter-btn" onclick="setFilter('sales',this,true)">🤝 Commercial</button>
+  <button class="mobile-filter-btn" onclick="setFilter('team',this,true)">👥 Équipe</button>
+  <button class="mobile-filter-btn" onclick="setFilter('ops',this,true)">🔥 Ops</button>
+  <button class="mobile-filter-btn" onclick="setFilter('finance',this,true)">💰 Finance</button>
+</div>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo-wrap">
+      <div class="logo">PITCH BOOK</div>
+      <div class="logo-sub">by PROFILER · Nicolas Morelli</div>
+    </div>
+    <div class="sidebar-label">Catégories</div>
+    <ul class="filter-list" id="filterList">
+      <li class="active" onclick="setFilter('all',this)"><span><span class="filter-icon">📋</span>Tout</span><span class="count-badge" id="count-all">0</span></li>
+      <li onclick="setFilter('product',this)"><span><span class="filter-icon">🧩</span>Produit</span><span class="count-badge" id="count-product">0</span></li>
+      <li onclick="setFilter('legal',this)"><span><span class="filter-icon">⚖️</span>Juridique</span><span class="count-badge" id="count-legal">0</span></li>
+      <li onclick="setFilter('sales',this)"><span><span class="filter-icon">🤝</span>Commercial</span><span class="count-badge" id="count-sales">0</span></li>
+      <li onclick="setFilter('team',this)"><span><span class="filter-icon">👥</span>Équipe</span><span class="count-badge" id="count-team">0</span></li>
+      <li onclick="setFilter('ops',this)"><span><span class="filter-icon">🔥</span>Ops / Crise</span><span class="count-badge" id="count-ops">0</span></li>
+      <li onclick="setFilter('finance',this)"><span><span class="filter-icon">💰</span>Finance</span><span class="count-badge" id="count-finance">0</span></li>
+    </ul>
+    <div class="sidebar-stats">
+      <div class="sidebar-label">Stats</div>
+      <div class="stat-row"><span class="stat-label">Entrées totales</span><span class="stat-value" id="stat-total">—</span></div>
+      <div class="stat-row"><span class="stat-label">Première</span><span class="stat-value" id="stat-first">—</span></div>
+      <div class="stat-row"><span class="stat-label">Dernière</span><span class="stat-value" id="stat-last">—</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="main-header">
+      <h1 class="main-title">PITCH <span>BOOK</span></h1>
+      <button class="new-btn" onclick="openModal()">+ NOUVELLE ENTRÉE</button>
+    </div>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchInput" placeholder="Rechercher…" oninput="renderEntries()" />
+    </div>
+    <div id="loadingState" class="loading-state">
+      <div class="loading-spinner"></div>
+      <div>Connexion à Firebase…</div>
+    </div>
+    <div id="entriesContainer"></div>
+    <div class="empty" id="emptyState"><div class="empty-icon">📖</div><p>Aucune entrée.</p></div>
+  </main>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2 id="modal-title">NOUVELLE ENTRÉE</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Date</label>
+        <input type="text" id="f-date" placeholder="Mai 2026" />
+      </div>
+      <div class="form-group">
+        <label>Catégorie</label>
+        <select id="f-tag">
+          <option value="product">🧩 Produit</option>
+          <option value="legal">⚖️ Juridique</option>
+          <option value="sales">🤝 Commercial</option>
+          <option value="team">👥 Équipe</option>
+          <option value="ops">🔥 Ops / Crise</option>
+          <option value="finance">💰 Finance</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Humeur</label>
+      <div class="emoji-field">
+        <div class="emoji-display" id="emoji-display" onclick="toggleEmojiPanel()">📝</div>
+        <div class="emoji-panel" id="emoji-panel">
+          <div class="emoji-grid" id="emoji-grid"></div>
+        </div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Titre</label>
+      <input type="text" id="f-title" placeholder="Ce qui s'est passé…" />
+    </div>
+    <div class="form-group">
+      <label>Contenu</label>
+      <textarea id="f-body" placeholder="Les faits, les ressentis, les apprentissages."></textarea>
+    </div>
+    <div class="form-group">
+      <label>Fichiers joints</label>
+      <div class="drop-zone" id="drop-zone">
+        <input type="file" id="f-files" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" onchange="handleFiles(this.files)" />
+        <div class="drop-icon">📎</div>
+        <div class="drop-text">Glisse ici ou <strong>clique pour parcourir</strong></div>
+      </div>
+      <div class="file-previews" id="file-previews"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">ANNULER</button>
+      <button class="btn-save" id="btn-save" onclick="saveEntry()">ENREGISTRER</button>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCwrO9TeTS6vZLKXmIEQwjHChmA26GlhOQ",
+  authDomain: "pitchbook-profiler-be006.firebaseapp.com",
+  projectId: "pitchbook-profiler-be006",
+  storageBucket: "pitchbook-profiler-be006.firebasestorage.app",
+  messagingSenderId: "245038955202",
+  appId: "1:245038955202:web:7e20f5d846993b2a9a995b"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const TAG_LABELS = { product:'Produit', legal:'Juridique', sales:'Commercial', team:'Équipe', ops:'Ops / Crise', finance:'Finance' };
+const EMOJI_SET = {
+  'Réussites': ['🏆','🎯','✅','🚀','⚽','🤝','📈','💪','🙌','🎉','⭐','🏅'],
+  'Obstacles':  ['🔥','⚠️','😤','💀','🧱','🔧','😰','🌧️','⛔','🤯','😵','🥵'],
+  'Équipe':     ['👥','🧱','👤','🤜','💬','📞','✉️','🫱','🫂','👨‍💻','🧑‍💼','👩‍💼'],
+  'Finance':    ['💰','🏦','📊','💳','🤑','💵','📉','📈','🏧','💎','🪙','💸'],
+  'Produit':    ['🧩','🗺️','⚙️','💡','🔬','🛠️','🖥️','📱','🔭','🎛️','📐','🧪'],
+  'Humeur':     ['😊','😤','😰','🤔','😴','🥹','😎','🤩','😬','🫠','😶','🙃'],
+  'Temps':      ['⏰','📅','🗓️','⌛','🕐','🌅','🌙','📡','🗞️','📝','✍️','📖'],
+};
+
+let entries = [];
+let currentFilter = 'all';
+let editingId = null;
+let selectedEmoji = '📝';
+let pendingFiles = [];
+
+// ---- Sync dot ----
+function setSyncStatus(status) {
+  const dot = document.getElementById('syncDot');
+  dot.className = 'sync-dot ' + status;
+}
+
+// ---- Firebase realtime listener ----
+const q = query(collection(db, 'entries'), orderBy('createdAt', 'desc'));
+onSnapshot(q, (snapshot) => {
+  entries = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+  document.getElementById('loadingState').style.display = 'none';
+  setSyncStatus('synced');
+  renderEntries();
+}, (err) => {
+  console.error(err);
+  setSyncStatus('error');
+  document.getElementById('loadingState').innerHTML = '<div style="color:#E84040">Erreur de connexion Firebase.<br>Vérifie les règles Firestore.</div>';
+});
+
+// ---- Emoji ----
+function buildEmojiPanel() {
+  const grid = document.getElementById('emoji-grid');
+  grid.innerHTML = '';
+  Object.entries(EMOJI_SET).forEach(([section, emojis]) => {
+    const t = document.createElement('div'); t.className = 'emoji-section-title'; t.textContent = section; grid.appendChild(t);
+    emojis.forEach(em => { const b = document.createElement('button'); b.className = 'emoji-btn'; b.textContent = em; b.onclick = () => selectEmoji(em); grid.appendChild(b); });
+  });
+}
+window.toggleEmojiPanel = () => document.getElementById('emoji-panel').classList.toggle('open');
+function selectEmoji(em) { selectedEmoji = em; document.getElementById('emoji-display').textContent = em; document.getElementById('emoji-panel').classList.remove('open'); }
+document.addEventListener('click', e => { const f = document.querySelector('.emoji-field'); if(f && !f.contains(e.target)) document.getElementById('emoji-panel').classList.remove('open'); });
+
+// ---- Files ----
+function getFileIcon(type, name) {
+  if (type.startsWith('image/')) return '🖼️';
+  if (type === 'application/pdf') return '📄';
+  if (type.includes('word') || name.endsWith('.docx')) return '📝';
+  if (type.includes('excel') || name.endsWith('.xlsx')) return '📊';
+  return '📎';
+}
+window.handleFiles = (fileList) => {
+  Array.from(fileList).forEach(file => {
+    if (file.size > 500 * 1024) { alert(`${file.name} dépasse 500 Ko. Firebase Firestore a une limite de taille.`); return; }
+    const reader = new FileReader();
+    reader.onload = e => { pendingFiles.push({ name: file.name, type: file.type, dataUrl: e.target.result }); renderFilePreviews(); };
+    reader.readAsDataURL(file);
+  });
+};
+function renderFilePreviews() {
+  const c = document.getElementById('file-previews'); c.innerHTML = '';
+  pendingFiles.forEach((f, i) => {
+    const chip = document.createElement('div'); chip.className = 'file-preview-chip';
+    if (f.type.startsWith('image/')) { const img = document.createElement('img'); img.src = f.dataUrl; chip.appendChild(img); }
+    else { const ic = document.createElement('span'); ic.textContent = getFileIcon(f.type, f.name); ic.style.fontSize = '16px'; chip.appendChild(ic); }
+    const nm = document.createElement('span'); nm.textContent = f.name.length > 18 ? f.name.substring(0,16)+'…' : f.name; chip.appendChild(nm);
+    const rm = document.createElement('span'); rm.className = 'file-remove'; rm.textContent = '×'; rm.onclick = () => { pendingFiles.splice(i,1); renderFilePreviews(); }; chip.appendChild(rm);
+    c.appendChild(chip);
+  });
+}
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag-over'); window.handleFiles(e.dataTransfer.files); });
+
+// ---- Filter ----
+window.setFilter = (f, el, mobile = false) => {
+  currentFilter = f;
+  if (mobile) document.querySelectorAll('.mobile-filter-btn').forEach(b => b.classList.remove('active'));
+  else document.querySelectorAll('.filter-list li').forEach(li => li.classList.remove('active'));
+  el.classList.add('active');
+  renderEntries();
+};
+
+// ---- Render ----
+function renderEntries() {
+  const query = document.getElementById('searchInput').value.toLowerCase().trim();
+  const container = document.getElementById('entriesContainer');
+  const empty = document.getElementById('emptyState');
+  let filtered = entries.filter(e => {
+    const mf = currentFilter === 'all' || e.tag === currentFilter;
+    const ms = !query || (e.title||'').toLowerCase().includes(query) || (e.body||'').toLowerCase().includes(query) || (e.date||'').toLowerCase().includes(query);
+    return mf && ms;
+  });
+  container.innerHTML = '';
+  if (!filtered.length) { empty.classList.add('visible'); }
+  else {
+    empty.classList.remove('visible');
+    filtered.forEach(e => {
+      const files = e.files || [];
+      const attachHTML = files.length ? `<div class="entry-attachments">${files.map(f =>
+        f.type && f.type.startsWith('image/')
+          ? `<a class="attach-chip" href="${f.dataUrl}" download="${f.name}"><img class="attach-img-thumb" src="${f.dataUrl}"/><span>${f.name.length>14?f.name.substring(0,12)+'…':f.name}</span></a>`
+          : `<a class="attach-chip" href="${f.dataUrl||'#'}" download="${f.name}"><span>${getFileIcon(f.type||'',f.name)}</span><span>${f.name.length>14?f.name.substring(0,12)+'…':f.name}</span></a>`
+      ).join('')}</div>` : '';
+      const card = document.createElement('div');
+      card.className = 'entry-card'; card.id = 'card-'+e.id;
+      card.innerHTML = `
+        <div class="entry-top" onclick="toggleCard('${e.id}')">
+          <div class="entry-left">
+            <div class="mood">${e.mood||'📝'}</div>
+            <div class="entry-meta">
+              <div class="entry-tags">
+                <span class="tag tag-${e.tag}">${TAG_LABELS[e.tag]||e.tag}</span>
+                <span class="entry-date-badge">${e.date||''}</span>
+                ${files.length?`<span style="font-size:10px;color:var(--text-muted)">📎${files.length}</span>`:''}
+              </div>
+              <div class="entry-title">${e.title||''}</div>
+              <div class="entry-preview">${e.body||''}</div>
+            </div>
+          </div>
+          <div class="chevron">›</div>
+        </div>
+        <div class="entry-body-full">${e.body||''}</div>
+        ${attachHTML}
+        <div class="entry-actions">
+          <button class="action-btn" onclick="editEntry('${e.id}')">MODIFIER</button>
+          <button class="action-btn danger" onclick="deleteEntry(event,'${e.id}')">SUPPRIMER</button>
+        </div>`;
+      container.appendChild(card);
+    });
+  }
+  updateCounts(); updateStats();
+}
+
+window.toggleCard = (id) => { document.getElementById('card-'+id)?.classList.toggle('expanded'); };
+
+function updateCounts() {
+  ['all','product','legal','sales','team','ops','finance'].forEach(tag => {
+    const n = tag==='all' ? entries.length : entries.filter(e=>e.tag===tag).length;
+    const el = document.getElementById('count-'+tag); if(el) el.textContent = n;
+  });
+}
+function updateStats() {
+  document.getElementById('stat-total').textContent = entries.length || '—';
+  document.getElementById('stat-first').textContent = entries.length ? entries[entries.length-1].date||'—' : '—';
+  document.getElementById('stat-last').textContent  = entries.length ? entries[0].date||'—' : '—';
+}
+
+// ---- Modal ----
+window.openModal = (prefill) => {
+  editingId = null; pendingFiles = []; selectedEmoji = '📝';
+  document.getElementById('modal-title').textContent = 'NOUVELLE ENTRÉE';
+  document.getElementById('f-date').value = '';
+  document.getElementById('f-tag').value = 'product';
+  document.getElementById('f-title').value = '';
+  document.getElementById('f-body').value = '';
+  document.getElementById('emoji-display').textContent = '📝';
+  document.getElementById('file-previews').innerHTML = '';
+  document.getElementById('f-files').value = '';
+  if (prefill) {
+    editingId = prefill.id;
+    document.getElementById('modal-title').textContent = 'MODIFIER';
+    document.getElementById('f-date').value = prefill.date||'';
+    document.getElementById('f-tag').value = prefill.tag||'product';
+    document.getElementById('f-title').value = prefill.title||'';
+    document.getElementById('f-body').value = prefill.body||'';
+    selectedEmoji = prefill.mood||'📝';
+    document.getElementById('emoji-display').textContent = selectedEmoji;
+    pendingFiles = prefill.files ? [...prefill.files] : [];
+    renderFilePreviews();
+  }
+  document.getElementById('modal').classList.add('open');
+  setTimeout(() => document.getElementById('f-date').focus(), 100);
+};
+
+window.closeModal = () => {
+  document.getElementById('modal').classList.remove('open');
+  document.getElementById('emoji-panel').classList.remove('open');
+  editingId = null; pendingFiles = [];
+};
+
+window.saveEntry = async () => {
+  const date = document.getElementById('f-date').value.trim();
+  const tag = document.getElementById('f-tag').value;
+  const title = document.getElementById('f-title').value.trim();
+  const body = document.getElementById('f-body').value.trim();
+  if (!title||!body) { alert('Titre et contenu requis.'); return; }
+
+  const btn = document.getElementById('btn-save');
+  btn.disabled = true; btn.textContent = 'ENVOI…';
+  setSyncStatus('syncing');
+
+  const data = {
+    date: date || new Date().toLocaleDateString('fr-FR',{month:'short',year:'numeric'}),
+    mood: selectedEmoji, tag, title, body,
+    files: pendingFiles,
+    updatedAt: serverTimestamp()
+  };
+
+  try {
+    if (editingId) {
+      await updateDoc(doc(db, 'entries', editingId), data);
+    } else {
+      await addDoc(collection(db, 'entries'), { ...data, createdAt: serverTimestamp() });
+    }
+    window.closeModal();
+  } catch(err) {
+    console.error(err);
+    alert('Erreur Firebase : ' + err.message);
+    setSyncStatus('error');
+  } finally {
+    btn.disabled = false; btn.textContent = 'ENREGISTRER';
+  }
+};
+
+window.editEntry = (id) => { const e = entries.find(e=>e.id===id); if(e) window.openModal(e); };
+
+window.deleteEntry = async (evt, id) => {
+  evt.stopPropagation();
+  if (!confirm('Supprimer définitivement ?')) return;
+  setSyncStatus('syncing');
+  try {
+    await deleteDoc(doc(db, 'entries', id));
+  } catch(err) {
+    alert('Erreur : ' + err.message);
+    setSyncStatus('error');
+  }
+};
+
+document.getElementById('modal').addEventListener('click', function(e) { if(e.target===this) window.closeModal(); });
+document.addEventListener('keydown', e => { if(e.key==='Escape') window.closeModal(); });
+
+buildEmojiPanel();
+</script>
+</body>
+</html>
